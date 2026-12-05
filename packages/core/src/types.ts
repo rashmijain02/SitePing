@@ -443,6 +443,16 @@ export interface SitepingBaseConfig {
   onAnnotationStart?: (() => void) | undefined;
   /** Called when the user finishes drawing an annotation. */
   onAnnotationEnd?: (() => void) | undefined;
+  /**
+   * Review a feedback before it is sent, e.g. to show the user exactly what
+   * leaves the page or to strip fields. Called once per submission, after
+   * the payload is built and before any request (so no request timeout runs
+   * while the user reads it). Return the payload to send (as is or
+   * rewritten), or `null` to cancel: the form stays open, nothing is sent
+   * or queued. A throw or rejection cancels too, and is reported to
+   * `onError`.
+   */
+  beforeSubmit?: ((payload: FeedbackPayload) => FeedbackPayload | null | Promise<FeedbackPayload | null>) | undefined;
 }
 
 /**
@@ -536,6 +546,12 @@ export interface SitepingInstance {
    * URL query parameter.
    */
   focusFeedback: (feedbackId: string) => boolean;
+  /**
+   * Enter annotation mode, as the floating button's annotate action does:
+   * the user draws over (or taps) the element the feedback is about. A
+   * no-op once the widget is destroyed.
+   */
+  startAnnotation: () => void;
   /** Subscribe to a public widget event */
   on: <K extends keyof SitepingPublicEvents>(event: K, listener: SitepingPublicEventListener<K>) => SitepingUnsubscribe;
   /** Unsubscribe from a public widget event */

@@ -145,6 +145,7 @@ export interface SitepingInstance {
     on: <K extends keyof SitepingPublicEvents>(event: K, listener: SitepingPublicEventListener<K>) => SitepingUnsubscribe;
     open: () => void;
     refresh: () => Promise<void>;
+    startAnnotation: () => void;
 }
 
 export type SitepingLocale = (string & {}) | BuiltinLocale;
@@ -607,6 +608,7 @@ class SitepingAuthError extends SitepingError<"AUTH"> {
 
 interface SitepingBaseConfig {
     accentColor?: string | undefined;
+    beforeSubmit?: ((payload: FeedbackPayload) => FeedbackPayload | Promise<FeedbackPayload | null> | null) | undefined;
     captureDiagnostics?: DiagnosticsCaptureOptions | boolean | undefined;
     debug?: boolean | undefined;
     deepLink?: SitepingDeepLinkOptions | boolean | undefined;

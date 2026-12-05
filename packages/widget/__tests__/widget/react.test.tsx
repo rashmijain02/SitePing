@@ -45,6 +45,7 @@ beforeEach(() => {
       close: vi.fn(),
       refresh: vi.fn(),
       focusFeedback: vi.fn(() => true),
+      startAnnotation: vi.fn(),
       on: <K extends string>(event: K, listener: Listener) => {
         let set = listeners.get(event);
         if (!set) {

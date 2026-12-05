@@ -213,6 +213,65 @@ describe("launcher — annotation:complete integration", () => {
   // -------------------------------------------------------------------------
 
   describe("annotation:complete triggers sendFeedback", () => {
+    it("sends the payload beforeSubmit returns, and nothing when it returns null", async () => {
+      mockSendFeedback.mockResolvedValue(makeFeedbackResponse());
+      const reviewed: FeedbackPayload[] = [];
+      let answer: "send" | "cancel" = "cancel";
+      const instance = launch(
+        defaultConfig({
+          beforeSubmit: async (payload) => {
+            reviewed.push(payload);
+            return answer === "send" ? { ...payload, message: `${payload.message} [reviewed]` } : null;
+          },
+        }),
+      );
+      const cancelled = vi.fn();
+      capturedBus!.on("submission:cancelled", cancelled);
+
+      capturedBus!.emit("annotation:complete", makeAnnotationCompleteData());
+      await vi.waitFor(() => expect(cancelled).toHaveBeenCalledOnce());
+      expect(reviewed).toHaveLength(1);
+      expect(reviewed[0]).toMatchObject({ projectName: "test-project", message: "Test annotation message" });
+      expect(mockSendFeedback).not.toHaveBeenCalled();
+
+      answer = "send";
+      capturedBus!.emit("annotation:complete", makeAnnotationCompleteData());
+      await vi.waitFor(() => expect(mockSendFeedback).toHaveBeenCalledOnce());
+      expect(mockSendFeedback.mock.calls[0]![0].message).toBe("Test annotation message [reviewed]");
+
+      instance.destroy();
+    });
+
+    it("cancels a submission whose beforeSubmit throws, reporting it to onError", async () => {
+      const onError = vi.fn();
+      const instance = launch(
+        defaultConfig({
+          onError,
+          beforeSubmit: () => {
+            throw new Error("preview failed");
+          },
+        }),
+      );
+
+      capturedBus!.emit("annotation:complete", makeAnnotationCompleteData());
+      await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce());
+      expect(onError.mock.calls[0]![0].message).toBe("preview failed");
+      expect(mockSendFeedback).not.toHaveBeenCalled();
+
+      instance.destroy();
+    });
+
+    it("startAnnotation enters annotation mode until the handle is destroyed", () => {
+      const instance = launch(defaultConfig());
+      const started = vi.fn();
+      capturedBus!.on("annotation:start", started);
+
+      instance.startAnnotation();
+      expect(started).toHaveBeenCalledOnce();
+      instance.destroy();
+      instance.startAnnotation();
+      expect(started).toHaveBeenCalledOnce();
+    });
     it("calls sendFeedback with correct payload shape on annotation:complete", async () => {
       const response = makeFeedbackResponse();
       mockSendFeedback.mockResolvedValue(response);

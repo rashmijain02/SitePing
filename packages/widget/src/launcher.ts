@@ -83,6 +83,7 @@ function skippedInstance(): SitepingInstance {
     close: noop,
     refresh: () => Promise.resolve(),
     focusFeedback: () => false,
+    startAnnotation: noop,
     on: () => noop,
     off: noop,
   };
@@ -623,7 +624,7 @@ export function launch(config: SitepingConfig): SitepingInstance {
         };
       }
 
-      const payload: FeedbackPayload = {
+      let payload: FeedbackPayload = {
         projectName: config.projectName,
         type,
         message,
@@ -639,6 +640,24 @@ export function launch(config: SitepingConfig): SitepingInstance {
         screenshotRegion: screenshotRegion ?? null,
         diagnostics,
       };
+
+      if (config.beforeSubmit) {
+        // Before any request: a user reading a preview must not run into
+        // the request timeout, and a cancelled feedback is never queued.
+        let reviewed: FeedbackPayload | null;
+        try {
+          reviewed = await config.beforeSubmit(payload);
+        } catch (error) {
+          // The popup restores for a retry; `onError` hears about it.
+          bus.emit("feedback:error", error instanceof Error ? error : new Error(String(error)));
+          return;
+        }
+        if (!reviewed) {
+          bus.emit("submission:cancelled");
+          return;
+        }
+        payload = reviewed;
+      }
 
       try {
         const response = await client.sendFeedback(payload);
@@ -891,6 +910,9 @@ export function launch(config: SitepingConfig): SitepingInstance {
       // can retry, or trigger focus from a user gesture instead.
       return markers.focusFeedback(feedbackId);
     },
+    startAnnotation: () => {
+      if (!destroyed) bus.emit("annotation:start");
+    },
     // Public API must never reject onto the host — swallow the promise.
     refresh: () => doRefresh().catch(() => {}),
   };
@@ -923,6 +945,9 @@ export function launch(config: SitepingConfig): SitepingInstance {
       },
       refresh: () => (live ? self.refresh() : Promise.resolve()),
       focusFeedback: (feedbackId: string) => live && self.focusFeedback(feedbackId),
+      startAnnotation: () => {
+        if (live) self.startAnnotation();
+      },
       // Once released, the handle's bus no longer receives events.
       on: <K extends keyof SitepingPublicEvents>(event: K, listener: SitepingPublicEventListener<K>) =>
         publicBus.on(event, listener),
