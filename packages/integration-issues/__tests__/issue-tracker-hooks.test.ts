@@ -8,8 +8,10 @@ import {
   type IssueTrackerHooksOptions,
   isUnlabelledIssueError,
 } from "../src/index.js";
+import { createGiteaTracker } from "../src/providers/gitea.js";
 import { createGitHubTracker } from "../src/providers/github.js";
 import { createGitLabTracker } from "../src/providers/gitlab.js";
+import { createFakeGitea } from "./fake-gitea.js";
 import { createFakeGitHub, createFakeGitLab, type FakeTracker } from "./fake-trackers.js";
 
 const ENDPOINT = "http://localhost/api/siteping";
@@ -40,6 +42,8 @@ interface ProviderUnderTest {
   reopenedReason: string | null;
   /** The permission a token that cannot label issues lacks. */
   labelPermission: RegExp;
+  /** Issues per listed page (GitHub and GitLab: 100, Gitea: 50). */
+  pageSize: number;
 }
 
 const providers: ProviderUnderTest[] = [
@@ -55,6 +59,7 @@ const providers: ProviderUnderTest[] = [
     },
     reopenedReason: "reopened",
     labelPermission: /write access to acme\/site/,
+    pageSize: 100,
   },
   {
     name: "GitLab",
@@ -65,6 +70,24 @@ const providers: ProviderUnderTest[] = [
     expectClosedAs: (issue) => expect(issue.isOpen).toBe(false),
     reopenedReason: null,
     labelPermission: /at least the Reporter role on acme\/site/,
+    pageSize: 100,
+  },
+  {
+    name: "Gitea",
+    createFake: () => createFakeGitea("acme/site"),
+    createTracker: (fake, options) =>
+      createGiteaTracker({
+        repository: "acme/site",
+        token: TOKEN,
+        apiBaseUrl: "https://gitea.acme.test/api/v1",
+        fetch: fake.fetch,
+        ...options,
+      }),
+    searchRequest: /^GET \S+[?&]q=/,
+    expectClosedAs: (issue) => expect(issue.isOpen).toBe(false),
+    reopenedReason: null,
+    labelPermission: /write access to acme\/site/,
+    pageSize: 50,
   },
 ];
 
@@ -148,7 +171,7 @@ for (const provider of providers) {
 
     /** Pages of 100 SitePing issues of other feedbacks, newer than the issues already there. */
     const addOtherIssues = (pages: number, body = "Another feedback's issue") => {
-      for (let n = 0; n < pages * 100; n++) {
+      for (let n = 0; n < pages * provider.pageSize; n++) {
         fake.issues.push({
           key: String(fake.issues.length + 1),
           title: "Other",
@@ -588,10 +611,11 @@ for (const provider of providers) {
         ).toEqual([1, 1]);
       });
 
-      it("lists at most maxListedPages pages of 100 issues, newest first", async () => {
+      it("lists at most maxListedPages pages of issues, newest first", async () => {
         const feedback = await send(createHandler());
         const [oldest] = fake.issues as [FakeTracker["issues"][number]];
-        for (let n = 2; n <= 101; n++) fake.issues.push({ ...oldest, key: String(n), body: "unrelated", comments: [] });
+        for (let n = 2; n <= provider.pageSize + 1; n++)
+          fake.issues.push({ ...oldest, key: String(n), body: "unrelated", comments: [] });
         fake.failWhen(provider.searchRequest, 403);
         const listing = (maxListedPages: number) =>
           createHandler({ tracker: provider.createTracker(fake, { maxListedPages }) });

@@ -1,7 +1,7 @@
 {
   "name": "@siteping/integration-issues",
   "version": "0.2.1",
-  "description": "Issue tracker integration for Siteping — one issue per feedback on GitHub, GitLab or your own tracker, kept in sync through @siteping/server lifecycle hooks",
+  "description": "Issue tracker integration for Siteping — one issue per feedback on GitHub, GitLab, Gitea or your own tracker, kept in sync through @siteping/server lifecycle hooks",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -34,6 +34,16 @@
         "types": "./dist/gitlab.d.cts",
         "default": "./dist/gitlab.cjs"
       }
+    },
+    "./gitea": {
+      "import": {
+        "types": "./dist/gitea.d.ts",
+        "default": "./dist/gitea.js"
+      },
+      "require": {
+        "types": "./dist/gitea.d.cts",
+        "default": "./dist/gitea.cjs"
+      }
     }
   },
   "main": "./dist/index.cjs",
@@ -52,6 +62,7 @@
     "issues",
     "github",
     "gitlab",
+    "gitea",
     "integration",
     "feedback",
     "typescript"

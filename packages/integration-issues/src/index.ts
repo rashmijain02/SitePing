@@ -4,6 +4,7 @@
  *
  * - `@siteping/integration-issues/github` — GitHub Issues (github.com / Enterprise Server)
  * - `@siteping/integration-issues/gitlab` — GitLab Issues (gitlab.com / self-managed)
+ * - `@siteping/integration-issues/gitea` — Gitea Issues (self-hosted, API v1)
  *
  * Or implement `IssueTracker` for any other tracker.
  */

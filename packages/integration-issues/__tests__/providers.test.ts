@@ -2,6 +2,7 @@ import { createServer, type IncomingHttpHeaders } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import type { IssueTracker } from "../src/index.js";
+import { createGiteaTracker } from "../src/providers/gitea.js";
 import { createGitHubTracker } from "../src/providers/github.js";
 import { createGitLabTracker } from "../src/providers/gitlab.js";
 import { hangingFetch } from "./fake-trackers.js";
@@ -19,6 +20,11 @@ interface TrackerOptions {
 const providers: Array<[string, (options: TrackerOptions) => IssueTracker]> = [
   ["GitHub", (options) => createGitHubTracker({ repository: "acme/site", ...options })],
   ["GitLab", (options) => createGitLabTracker({ project: "acme/site", ...options })],
+  [
+    "Gitea",
+    (options) =>
+      createGiteaTracker({ repository: "acme/site", apiBaseUrl: "https://gitea.acme.test/api/v1", ...options }),
+  ],
 ];
 
 const servers: Array<ReturnType<typeof createServer>> = [];

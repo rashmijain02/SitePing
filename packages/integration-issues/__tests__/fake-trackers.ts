@@ -48,7 +48,7 @@ export const hangingFetch: typeof fetch = (_input, init) =>
 
 type Route = (request: Request, match: RegExpMatchArray, url: URL) => Promise<Response> | Response;
 
-function createFakeServer(
+export function createFakeServer(
   routes: Array<[string, RegExp, Route]>,
   authorizationHeader: string,
   requiredHeaders: readonly string[] = [],
@@ -126,7 +126,7 @@ function createFakeServer(
 }
 
 /** Escapes every RegExp metacharacter, backslash included, so a repository or project path matches literally. */
-function escapeRegExp(text: string): string {
+export function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 

@@ -12,6 +12,7 @@ export default defineConfig(
       index: "src/index.ts",
       github: "src/providers/github.ts",
       gitlab: "src/providers/gitlab.ts",
+      gitea: "src/providers/gitea.ts",
     },
   }),
 );

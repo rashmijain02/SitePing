@@ -4,7 +4,7 @@
 
 # @siteping/integration-issues
 
-One GitHub or GitLab issue per [SitePing](https://github.com/NeosiaNexus/SitePing) feedback, opened, closed and reopened along with it through `@siteping/server` lifecycle hooks. No database column: the issue's first line links it to its feedback. Any other tracker plugs in through the `IssueTracker` interface.
+One GitHub, GitLab or Gitea issue per [SitePing](https://github.com/NeosiaNexus/SitePing) feedback, opened, closed and reopened along with it through `@siteping/server` lifecycle hooks. No database column: the issue's first line links it to its feedback. Any other tracker plugs in through the `IssueTracker` interface.
 
 **[Documentation](https://siteping.dev/docs/issue-trackers)**
 
@@ -23,6 +23,7 @@ import { createSitepingHandler } from "@siteping/server";
 import { createIssueTrackerHooks } from "@siteping/integration-issues";
 import { createGitHubTracker } from "@siteping/integration-issues/github";
 // or: import { createGitLabTracker } from "@siteping/integration-issues/gitlab";
+// or: import { createGiteaTracker } from "@siteping/integration-issues/gitea"; // apiBaseUrl: "https://gitea.acme.com/api/v1"
 
 export const { GET, POST, PATCH, DELETE, OPTIONS } = createSitepingHandler({
   store,
